@@ -1,41 +1,43 @@
 # tool_call_prompt ⌨️ — Plain-Text Tool-Call Format for LLMs
 
-**Some models can call tools but cannot write them cleanly.** tool_call_prompt is a compact system prompt that teaches uncensored and open-weight LLMs to emit tool calls as plain text with `[Tool Call: name]` headers, no code fences, JSON payloads, and strict output limits.
-
-Built for AI engineers working with local models, Venice-style backends, and any model that lacks native function-calling support. Built for anyone whose parser ignores code-fenced tool calls. Built for people who want a predictable, greppable tool-call format that survives ugly models.
-
-If you work with prompt engineering, tool calling, function calling, plain-text protocols, local LLMs, or AI agents that need a reliable way to invoke tools, this prompt is your format contract. It is a prompt, not a runtime — prepend it and define your parser.
+**Without it, the model talks instead of calling the tool.** Many uncensored and local models have no native function-calling support. Without a strict contract they emit fenced blocks, wrong headers, or nothing — and parsers silently ignore them, so the tool never runs and the agent keeps talking. tool_call_prompt is a compact system prompt that defines the format a parser can actually read: plain text `[Tool Call: name]` headers, JSON payloads, no code fences, one call per turn, and a hard output limit. It is a prompt, not a runtime — prepend it and define your parser. If you run local or uncensored models, or any backend without native tool support, this is the difference between "the agent described the command" and "the agent ran the command".
 
 **Part of the Zoidberg OpenClaw plugin suite:** `master_prompt` + `sergeant` + `smartass` + `compaction_elite` + `tool_call_prompt`.
 
 ---
 
+## What OpenClaw does before — and why that is expensive
 
-## Why this exists
+Some models are capable but not tool-native. When you ask them to call a tool, they can either:
 
-Some uncensored / open-weight models (notably via Venice-style or local backends) do not support native tool-calling. Instead they emit tool calls as text. Without a strict format, the model either:
+- wrap the call in a code fence, which the parser ignores,
+- use a header format your parser does not expect,
+- or just describe what it would do.
 
-- wraps the call in a code fence (which the parser ignores), or
-- uses a `[Tool Call: name]` header that confuses the parser, or
-- just talks about calling a tool instead of calling it.
+None of those execute. The agent talks about the command instead of running it, the task stalls, and you pay for the wasted turn and the re-prompt. There is no built-in enforcement — the model has to be told exactly what to emit, and in what syntax, or the protocol quietly fails.
 
-`tool_call_prompt.md` is a compact system prompt that defines the exact output contract. It says: emit ONLY this, plain text, no fences, one call per turn, stay under the output limit.
+## What Zoidberg does after — one contract, plain text, parser-friendly
+
+`tool_call_prompt.md` is a standalone system prompt (not a runtime plugin — no `index.ts`, no manifest). It defines:
+
+1. **Tool call syntax** — `<tool_call>` + JSON payload + `</tool_call>` is canonical; the model is told to use plain text with `[Tool Call: name]` headers instead.
+2. **Available tools** — schemas (e.g., `exec`, `read`) with parameters.
+3. **No code snippets for tool calls** — explicitly forbidden. No triple-backtick fences.
+4. **Speed** — output the conclusion first, no preamble, no re-planning.
+5. **Output limit** — stay under ~10k chars per turn; use edit patches, never whole-file dumps.
+
+| | Before | After |
+|---|--------|-------|
+| **Format** | Fenced or malformed | Plain `[Tool Call: name]` headers |
+| **Parser outcome** | Silently ignores | Greppable and parseable |
+| **Output length** | Varies | Hard limit per turn |
+| **Failure mode** | Talks instead of acting | One action per turn, unambiguous |
 
 ---
 
-## How it works
+## Why everyone needs it — not just power users
 
-The plugin provides a system prompt (a `.md` file). You prepend it to the agent's system context when you want the model to use plain-text tool calls.
-
-This is a **prompt**, not a runtime plugin hook. There is no `index.ts` and no manifest — it is a standalone prompt file you load wherever you need it.
-
-### Why no code fences
-
-Code fences are ambiguous: a tool-call payload containing a triple backtick would break the parse. Plain text avoids the escape problem entirely.
-
-### Why `[Tool Call: name]`
-
-The header line is a simple, greppable marker. Parsers can regex for `\[Tool Call: (\w+)\]` and then parse the following lines as JSON or key-value pairs.
+If you run local or uncensored models, or any backend without native tool support, you need a format your parser can read. Otherwise you are not running an agent — you are watching one describe what it would do. This prompt is the format contract; your parser is the other half. Together they turn model language into actions. Anyone who has spent an evening debugging a parser that ignored a perfectly reasonable tool call has already needed this.
 
 ---
 
@@ -44,19 +46,6 @@ The header line is a simple, greppable marker. Parsers can regex for `\[Tool Cal
 | File | Role |
 |------|------|
 | `tool_call_prompt.md` | The prompt itself. **Edit this to change the format contract.** |
-| `README.md` | This file. |
-
----
-
-## The format contract
-
-The prompt defines:
-
-1. **Tool call syntax** — `<tool_call>` + JSON payload + `</tool_call>` is the canonical form, but the model is told to use plain text with `[Tool Call: name]` headers instead.
-2. **Available tools** — the prompt lists tool schemas (e.g., `exec`, `read`) with parameters.
-3. **No code snippets for tool calls** — explicitly forbidden. No triple-backtick fences.
-4. **Speed** — output the conclusion first, no preamble, no re-planning.
-5. **Output limit** — stay under ~10k chars per turn. Use edit-tool patches, never whole-file dumps.
 
 ---
 
@@ -78,6 +67,13 @@ Prepend it to the system prompt passed to the backend, then wire your parser to 
 
 ---
 
+## Where it lives
+
+- **Canonical source:** `~/Code/openclaw_plugins/tool_call_prompt/`
+- **Deployed copy:** `~/.openclaw/plugins/tool_call_prompt/` (if you link it as a prompt-bearing plugin) or wherever you prepend it from.
+
+---
+
 ## Troubleshooting
 
 | Symptom | Cause | Fix |
@@ -96,37 +92,10 @@ Prepend it to the system prompt passed to the backend, then wire your parser to 
 - `smartass` — cleanup crew (uses its own built-in prompt, not this file).
 - `compaction_elite` — replacement summarization provider.
 
+Tool_Call_Prompt is the format half; the model must be told, and your parser must be ready.
+
 ---
 
 ## Keywords
 
-tool_call_prompt
-OpenClaw plugin
-AI agents
-LLM agents
-LLM
-AI
-tool calling
-function calling
-plain text
-prompt engineering
-prompt
-local models
-uncensored
-open-weight models
-AI
-agent orchestration
-workflow automation
-automation
-AI tools
-developer tools
-TypeScript
-JavaScript
-open source
-self-hosted
-natural language processing
-NLP
-protocol
-OpenClaw
-plugins
-Zoidberg
+tool_call_prompt, OpenClaw plugin, AI agents, LLM agents, LLM, AI, tool calling, function calling, plain text, prompt engineering, prompt, local models, uncensored, open-weight models, AI, agent orchestration, workflow automation, automation, AI tools, developer tools, TypeScript, JavaScript, open source, self-hosted, natural language processing, NLP, protocol, OpenClaw, plugins, Zoidberg
