@@ -1,10 +1,15 @@
-# tool_call_prompt ⌨️ — Tool-Call Output Format
+# tool_call_prompt ⌨️ — Plain-Text Tool-Call Format for LLMs
 
-**The system prompt that teaches an uncensored model how to emit tool calls in plain text, without code fences.**
+**Some models can call tools but cannot write them cleanly.** tool_call_prompt is a compact system prompt that teaches uncensored and open-weight LLMs to emit tool calls as plain text with `[Tool Call: name]` headers, no code fences, JSON payloads, and strict output limits.
 
-Part of the Zoidberg OpenClaw plugin suite (`~/Code/openclaw_plugins/`): `master_prompt` + `sergeant` + `smartass` + `compaction_elite` + `tool_call_prompt`.
+Built for AI engineers working with local models, Venice-style backends, and any model that lacks native function-calling support. Built for anyone whose parser ignores code-fenced tool calls. Built for people who want a predictable, greppable tool-call format that survives ugly models.
+
+If you work with prompt engineering, tool calling, function calling, plain-text protocols, local LLMs, or AI agents that need a reliable way to invoke tools, this prompt is your format contract. It is a prompt, not a runtime — prepend it and define your parser.
+
+**Part of the Zoidberg OpenClaw plugin suite:** `master_prompt` + `sergeant` + `smartass` + `compaction_elite` + `tool_call_prompt`.
 
 ---
+
 
 ## Why this exists
 
@@ -90,3 +95,38 @@ Prepend it to the system prompt passed to the backend, then wire your parser to 
 - `sergeant` — mid-run supervisor (verdict parsing expects plain text, not code fences).
 - `smartass` — cleanup crew (uses its own built-in prompt, not this file).
 - `compaction_elite` — replacement summarization provider.
+
+---
+
+## Keywords
+
+tool_call_prompt
+OpenClaw plugin
+AI agents
+LLM agents
+LLM
+AI
+tool calling
+function calling
+plain text
+prompt engineering
+prompt
+local models
+uncensored
+open-weight models
+AI
+agent orchestration
+workflow automation
+automation
+AI tools
+developer tools
+TypeScript
+JavaScript
+open source
+self-hosted
+natural language processing
+NLP
+protocol
+OpenClaw
+plugins
+Zoidberg
